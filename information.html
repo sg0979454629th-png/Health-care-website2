@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Health Exercise App</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+margin:0;
+background:#eee;
+display:flex;
+justify-content:center;
+font-family:Arial;
+}
+
+.phone{
+width:360px;
+background:white;
+min-height:100vh;
+border-radius:25px;
+box-shadow:0 0 15px gray;
+padding:20px;
+padding-bottom:100px;
+box-sizing:border-box;
+}
+
+.title{
+text-align:center;
+font-size:22px;
+margin-bottom:20px;
+}
+
+.table{
+display:grid;
+grid-template-columns:repeat(2,1fr);
+gap:12px;
+}
+
+.day{
+background:#f5f5f5;
+padding:20px;
+text-align:center;
+border-radius:12px;
+cursor:pointer;
+font-size:18px;
+}
+
+.day.selected{
+background:#c7f0d8;
+border:2px solid green;
+}
+
+.input-box{
+margin-top:20px;
+}
+
+.input-box input{
+width:100%;
+padding:10px;
+margin-top:8px;
+margin-bottom:10px;
+border-radius:8px;
+border:1px solid #ccc;
+}
+
+.save-btn{
+margin-top:20px;
+width:100%;
+padding:15px;
+font-size:18px;
+border:none;
+border-radius:12px;
+background:#3b82f6;
+color:white;
+cursor:pointer;
+}
+
+#advice{
+margin-top:15px;
+font-size:16px;
+text-align:center;
+font-weight:bold;
+}
+
+#healthTips{
+margin-top:20px;
+padding:15px;
+background:#f8fff8;
+border-radius:12px;
+border:2px solid #4CAF50;
+font-size:14px;
+line-height:1.6;
+}
+
+.bottom-menu{
+display:flex;
+justify-content:space-around;
+align-items:center;
+padding:12px;
+border-top:1px solid #ddd;
+background:white;
+position:fixed;
+bottom:0;
+width:360px;
+left:50%;
+transform:translateX(-50%);
+font-size:22px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="phone">
+
+<div class="title">📅 เลือกวันออกกำลังกาย</div>
+
+<div class="table" id="dayTable"></div>
+
+<div class="input-box">
+
+<h3>ข้อมูลสุขภาพ</h3>
+
+น้ำหนัก (kg)
+<input type="number" id="weight">
+
+ส่วนสูง (cm)
+<input type="number" id="height">
+
+อายุ
+<input type="number" id="age">
+
+</div>
+
+<button class="save-btn" onclick="saveAll()">บันทึกข้อมูล</button>
+
+<br><br>
+
+<canvas id="kpiChart"></canvas>
+
+<div id="advice"></div>
+
+<div id="healthTips"></div>
+
+</div>
+
+<div class="bottom-menu">
+<div onclick="goTimer()">⏱</div>
+<div onclick="goHome()">🏠</div>
+<div onclick="goFolder()">📅</div>
+</div>
+
+<script>
+
+const days=[
+"จันทร์","อังคาร","พุธ","พฤหัส","ศุกร์","เสาร์","อาทิตย์"
+];
+
+let selectedDays=JSON.parse(localStorage.getItem("exerciseDays"))||[];
+
+const table=document.getElementById("dayTable");
+
+days.forEach(day=>{
+
+let div=document.createElement("div");
+div.className="day";
+div.innerText=day;
+
+if(selectedDays.includes(day)){
+div.classList.add("selected");
+}
+
+div.onclick=()=>toggleDay(day,div);
+
+table.appendChild(div);
+
+});
+
+function toggleDay(day,element){
+
+if(selectedDays.includes(day)){
+
+selectedDays=selectedDays.filter(d=>d!==day);
+element.classList.remove("selected");
+
+}else{
+
+if(selectedDays.length>=3){
+alert("เลือกได้สูงสุด 3 วัน");
+return;
+}
+
+selectedDays.push(day);
+element.classList.add("selected");
+
+}
+
+}
+
+function saveAll(){
+
+localStorage.setItem("exerciseDays",JSON.stringify(selectedDays));
+
+calculateHealth();
+
+alert("บันทึกข้อมูลเรียบร้อย 🎉");
+
+}
+
+let chart;
+
+function calculateHealth(){
+
+let weight=parseFloat(document.getElementById("weight").value);
+let height=parseFloat(document.getElementById("height").value)/100;
+let age=parseInt(document.getElementById("age").value);
+
+if(!weight||!height||!age){
+alert("กรอกข้อมูลสุขภาพให้ครบ");
+return;
+}
+
+let bmi=weight/(height*height);
+
+let exercise=50;
+let diet=50;
+
+let advice="";
+let tips="";
+
+if(bmi<18.5){
+
+diet=70;
+exercise=30;
+
+advice="น้ำหนักน้อย ควรเพิ่มการกิน";
+
+tips=`
+<b>คำแนะนำสุขภาพ</b><br><br>
+🍚 ควรกินอาหารเพิ่มพลังงาน  
+- ข้าว  
+- ไข่  
+- เนื้อสัตว์  
+- นม  
+
+🏃‍♂️ ออกกำลังกายเบาๆ  
+- เวทเทรนนิ่ง  
+- วิดพื้น  
+- สควอท  
+
+📅 ออกกำลังกายประมาณ <b>2-3 วัน/สัปดาห์</b>
+`;
+
+}
+
+else if(bmi<=24.9){
+
+diet=50;
+exercise=50;
+
+advice="สุขภาพสมดุล รักษาการออกกำลังกาย";
+
+tips=`
+<b>คำแนะนำสุขภาพ</b><br><br>
+🥗 ควรกินอาหารสมดุล  
+- ผัก  
+- โปรตีน  
+- คาร์โบไฮเดรต  
+
+🏃‍♂️ ออกกำลังกายแบบผสม  
+- วิ่ง  
+- ปั่นจักรยาน  
+- เวทเทรนนิ่ง  
+
+📅 ออกกำลังกายประมาณ <b>3-4 วัน/สัปดาห์</b>
+`;
+
+}
+
+else{
+
+exercise=70;
+diet=30;
+
+advice="น้ำหนักเกิน ควรออกกำลังกายเพิ่ม";
+
+tips=`
+<b>คำแนะนำสุขภาพ</b><br><br>
+🥗 ควรลดอาหารไขมันสูง  
+- ของทอด  
+- น้ำหวาน  
+- ฟาสต์ฟู้ด  
+
+🍗 เพิ่มโปรตีน  
+- ไก่  
+- ปลา  
+- ไข่  
+
+🏃‍♂️ ออกกำลังกายเผาผลาญไขมัน  
+- วิ่ง  
+- กระโดดเชือก  
+- ปั่นจักรยาน  
+
+📅 ออกกำลังกายประมาณ <b>4-5 วัน/สัปดาห์</b>
+`;
+
+}
+
+document.getElementById("advice").innerText=
+"BMI ของคุณ = "+bmi.toFixed(1)+" | "+advice;
+
+document.getElementById("healthTips").innerHTML=tips;
+
+if(chart){
+chart.destroy();
+}
+
+chart=new Chart(document.getElementById("kpiChart"),{
+type:"pie",
+data:{
+labels:["ออกกำลังกาย","โภชนาการ"],
+datasets:[{
+data:[exercise,diet]
+}]
+}
+});
+
+}
+
+function goTimer(){
+window.location.href="timer.html";
+}
+
+function goHome(){
+window.location.href="index.html";
+}
+
+function goFolder(){
+window.location.href="history.html";
+}
+
+</script>
+
+</body>
+</html>
+

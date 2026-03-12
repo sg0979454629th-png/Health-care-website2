@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ยืดกล้ามเนื้อ</title>
+
+<style>
+
+body{
+    font-family: Arial;
+    background:#e9ecef;
+    display:flex;
+    justify-content:center;
+    margin:0;
+}
+
+.phone{
+    width:360px;
+    background:white;
+    min-height:100vh;
+    padding:20px;
+    box-sizing:border-box;
+    text-align:center;
+    position:relative;
+}
+
+.back-btn{
+    position:absolute;
+    left:15px;
+    top:15px;
+    width:40px;
+    height:40px;
+    border-radius:50%;
+    background:#ddd;
+    font-size:18px;
+    border:none;
+    cursor:pointer;
+}
+
+img{
+    width:100%;
+    border-radius:15px;
+    margin-top:20px;
+}
+
+.timer{
+    font-size:40px;
+    margin-top:15px;
+    font-weight:bold;
+}
+
+input{
+    padding:10px;
+    font-size:16px;
+    width:80px;
+}
+
+select{
+    padding:10px;
+    font-size:16px;
+}
+
+button{
+    padding:10px 20px;
+    font-size:16px;
+    margin-top:10px;
+    cursor:pointer;
+    border:none;
+    border-radius:8px;
+    background:#4CAF50;
+    color:white;
+}
+
+.control-btn{
+    background:#2196F3;
+}
+
+.info-box{
+    margin-top:20px;
+    padding:15px;
+    border:2px solid #4CAF50;
+    border-radius:12px;
+    background:#f8fff8;
+    font-size:14px;
+    line-height:1.6;
+    text-align:left;
+}
+
+.popup{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,0.6);
+    display:none;
+    justify-content:center;
+    align-items:center;
+}
+
+.popup-box{
+    background:white;
+    padding:20px;
+    border-radius:15px;
+    text-align:center;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="phone">
+
+<button class="back-btn" onclick="goHome()">⬅</button>
+
+<h2>ยืดกล้ามเนื้อ</h2>
+
+<div id="setup">
+
+ตั้งเวลา<br><br>
+
+<input type="number" id="setTime" value="1">
+
+<select id="timeUnit">
+<option value="minute">นาที</option>
+<option value="second">วินาที</option>
+</select>
+
+<br><br>
+
+<button onclick="startExercise()">เริ่ม</button>
+
+<div class="info-box">
+
+<b>คำแนะนำก่อนเริ่ม</b><br><br>
+
+การยืดกล้ามเนื้อมีท่าเบื้องต้นทั้งหมด <b>6 ท่า</b><br>
+ผู้ใช้สามารถตั้งเวลาได้ตามต้องการในแต่ละท่า<br>
+เป็นท่า Basic สำหรับการยืดกล้ามเนื้อพื้นฐาน
+
+</div>
+
+</div>
+
+<div id="exercise" style="display:none;">
+
+<img id="exerciseImage" src="">
+
+<div class="timer" id="timer">00:00</div>
+
+<button class="control-btn" id="pauseBtn" onclick="togglePause()">
+Pause
+</button>
+
+</div>
+
+</div>
+
+<div class="popup" id="popup">
+<div class="popup-box">
+<h3>หมดเวลาแล้ว</h3>
+<button onclick="nextStep()">ท่าถัดไป</button>
+<button onclick="goHome()">ย้อน</button>
+</div>
+</div>
+
+<audio id="alarmSound" src="Clock.mp3" preload="auto" loop></audio>
+
+<script>
+
+const images = [
+"1.gif",
+"2.gif",
+"3.gif",
+"4.gif",
+"5.gif",
+"6.gif"
+];
+
+let currentImage = 0;
+let timeLeft = 0;
+let interval;
+let userTime = 0;
+let isPaused = false;
+
+function startExercise(){
+
+let timeValue = parseInt(document.getElementById("setTime").value);
+let unit = document.getElementById("timeUnit").value;
+
+if(timeValue <= 0){
+alert("กรุณาใส่เวลา");
+return;
+}
+
+if(unit === "minute"){
+userTime = timeValue * 60;
+}else{
+userTime = timeValue;
+}
+
+document.getElementById("setup").style.display="none";
+document.getElementById("exercise").style.display="block";
+
+currentImage = 0;
+
+showImage();
+}
+
+function showImage(){
+
+if(currentImage >= images.length){
+saveExerciseHistory();
+window.location.href="index.html";
+return;
+}
+
+document.getElementById("exerciseImage").src = images[currentImage];
+
+timeLeft = userTime;
+
+updateTimer();
+
+clearInterval(interval);
+
+interval = setInterval(runTimer,1000);
+
+}
+
+function runTimer(){
+
+if(isPaused) return;
+
+timeLeft--;
+
+updateTimer();
+
+if(timeLeft<=0){
+
+clearInterval(interval);
+
+let alarm=document.getElementById("alarmSound");
+
+alarm.currentTime=0;
+
+alarm.play();
+
+document.getElementById("popup").style.display="flex";
+
+}
+
+}
+
+function togglePause(){
+
+let btn=document.getElementById("pauseBtn");
+
+if(isPaused){
+
+isPaused=false;
+
+btn.textContent="Pause";
+
+}else{
+
+isPaused=true;
+
+btn.textContent="Resume";
+
+}
+
+}
+
+function nextStep(){
+
+document.getElementById("alarmSound").pause();
+
+document.getElementById("popup").style.display="none";
+
+currentImage++;
+
+showImage();
+
+}
+
+function goHome(){
+
+window.location.href="index.html";
+
+}
+
+function updateTimer(){
+
+let minutes=Math.floor(timeLeft/60);
+
+let seconds=timeLeft%60;
+
+document.getElementById("timer").textContent=
+String(minutes).padStart(2,"0")+":"+
+String(seconds).padStart(2,"0");
+
+}
+
+function randomMotivation(){
+
+let list=[
+"สุดยอดมาก! คุณแข็งแรงขึ้นแล้ว 💪",
+"ทำได้ดีมาก อย่าหยุดนะ 🔥",
+"สุขภาพกำลังดีขึ้น ❤️",
+"เยี่ยมเลย ร่างกายคุณขอบคุณแน่นอน ✨",
+"วันนี้คุณเก่งมาก 👏"
+];
+
+return list[Math.floor(Math.random()*list.length)];
+
+}
+
+function saveExerciseHistory(){
+
+let history=JSON.parse(localStorage.getItem("history"))||[];
+
+let now=new Date();
+
+let record={
+date:now.toLocaleDateString("th-TH"),
+time:now.toLocaleTimeString("th-TH"),
+activity:"ยืดกล้ามเนื้อ",
+summary:"ยืดกล้ามเนื้อสำเร็จ",
+motivate:randomMotivation()
+};
+
+history.push(record);
+
+localStorage.setItem("history",JSON.stringify(history));
+
+}
+
+</script>
+
+</body>
+</html>
